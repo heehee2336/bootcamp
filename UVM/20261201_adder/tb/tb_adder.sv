@@ -131,6 +131,19 @@ class adder_monitor extends uvm_monitor;
 
 endclass
 
+class adder_subscriber extends uvm_subscriber #(adder_item);
+    `uvm_component_utils(adder_subscriber) 
+
+    function new(string name = "adder_subscriber", uvm_component parent = null);
+      super.new(name, parent);
+    endfunction
+
+    function void write(adder_item item);
+      `uvm_info("SUBS", $sformatf(" adder_subscriber : %s", item.convert2string()), UVM_LOW)
+    endfunction
+
+endclass
+
 class adder_scoreboard extends uvm_scoreboard; 
   `uvm_component_utils(adder_scoreboard) 
   
@@ -215,6 +228,7 @@ class adder_env extends uvm_env;
 
   adder_agent agt;
   adder_scoreboard scb;
+  adder_subscriber subs;
 
   function new(string name = "adder_env", uvm_component parent = null);
     super.new(name, parent); 
@@ -224,11 +238,13 @@ class adder_env extends uvm_env;
     super.build_phase(phase);
     agt = adder_agent::type_id::create("agt", this);
     scb = adder_scoreboard::type_id::create("scb", this);
+    subs = adder_subscriber::type_id::create("subs", this);
   endfunction
 
   function void connect_phase(uvm_phase phase);
     super.connect_phase(phase);
     agt.mon.ap.connect(scb.imp); //agent 에 있는 monitor를 ap(analsys port)를 사용하여 scoreboard와 연결. 
+    agt.mon.ap.connect(subs.analysis_export);
   endfunction
   
   task run_phase(uvm_phase phase);
